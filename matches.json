@@ -1,0 +1,24 @@
+[
+  {
+    "id": 1,
+    "homeTeam": "Bayern München",
+    "awayTeam": "Bayer Leverkusen",
+    "competition": "Bundesliga",
+    "time": "18:30",
+    "channel": "Tring Sport 1",
+    "stadium": "Allianz Arena",
+    "status": "Ndeshje kryesore e javës",
+    "myNote": "Mos e humb këtë ndeshje, Bayern luan në shtëpi dhe ka formë shumë të mirë këtë muaj."
+  },
+  {
+    "id": 2,
+    "homeTeam": "Inter",
+    "awayTeam": "Milan",
+    "competition": "Serie A",
+    "time": "20:45",
+    "channel": "SuperSport 2",
+    "stadium": "San Siro",
+    "status": "Derbi i Madoninës",
+    "myNote": "Fillon në 20:45 te SuperSport 2. Të marr në telefon në pushimin e pjesës së parë."
+  }
+]

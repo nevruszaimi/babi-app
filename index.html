@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Paneli Ditor</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-content">
+        <h1>Mirë se erdhe</h1>
+        <p id="current-date" class="date-label"></p>
+    </div>
+</header>
+
+<main class="dashboard-grid">
+    <section class="card matches-card">
+        <div class="card-header">
+            <h2>Ndeshjet</h2>
+            <span class="badge" id="matches-count">0 ndeshje</span>
+        </div>
+        <div id="matches-list" class="matches-list"></div>
+    </section>
+
+    <section class="card quick-links-card">
+        <div class="card-header">
+            <h2>Lidhje të Shpejta</h2>
+            <span class="badge">Vegla</span>
+        </div>
+        <div class="quick-links-grid">
+            <a class="quick-btn" href="https://www.flashscore.com/" target="_blank" rel="noopener noreferrer">
+                Rezultate Live
+            </a>
+            <a class="quick-btn" href="https://www.foreca.net/Albania/Bilisht" target="_blank" rel="noopener noreferrer">
+                Moti në Shqipëri
+            </a>
+            <a class="quick-btn" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">
+                YouTube
+            </a>
+        </div>
+    </section>
+</main>
+
+<div id="match-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+        <div class="modal-header">
+            <span id="modal-competition" class="competition-tag"></span>
+            <button id="close-modal" class="close-btn" aria-label="Mbyll">&times;</button>
+        </div>
+
+        <h3 id="modal-teams" class="modal-title"></h3>
+        <p id="modal-time" class="modal-subtitle"></p>
+
+        <div class="modal-section">
+            <h4>Informacion mbi ndeshjen</h4>
+            <ul id="modal-info-list" class="info-list"></ul>
+        </div>
+
+        <div class="modal-section">
+            <h4>Lidhjet e Transmetimit</h4>
+            <div id="modal-stream-links" class="stream-links-list"></div>
+
+            <form id="add-stream-link-form" class="stream-link-form">
+                <input
+                    id="stream-label-input"
+                    type="text"
+                    class="stream-input"
+                    placeholder="Emri (p.sh. Transmetimi 1)"
+                />
+                <input
+                    id="stream-url-input"
+                    type="text"
+                    class="stream-input"
+                    placeholder="https://..."
+                    required
+                />
+                <button type="submit" class="primary-btn">Shto Lidhje</button>
+            </form>
+            <p id="stream-link-status" class="link-status"></p>
+        </div>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
