@@ -1,14 +1,17 @@
 import json
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import time
 import unicodedata
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+import psycopg
 import requests
 from flask import Flask, jsonify, request, send_from_directory
 
 BASE_DIR = Path(__file__).resolve().parent
-APP_PORT = 8080
+APP_PORT = int(os.getenv("PORT", "8080"))
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 LINKS_FILE = BASE_DIR / "stream_links.json"
 
 try:
@@ -42,8 +45,6 @@ SELECTED_TEAMS = [
     "albania",
     "skenderbeu",
     "germany",
-    "arsenal",
-    "milan",
 ]
 
 HEADERS = {
@@ -53,7 +54,37 @@ HEADERS = {
 app = Flask(__name__, static_folder=str(BASE_DIR), static_url_path="")
 
 
+def init_db() -> None:
+    if not DATABASE_URL:
+        return
+    with psycopg.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS match_links (
+                    id SERIAL PRIMARY KEY,
+                    match_id TEXT NOT NULL,
+                    label TEXT NOT NULL,
+                    url TEXT NOT NULL,
+                    created_at TIMESTAMPTZ DEFAULT NOW()
+                );
+                """
+            )
+        conn.commit()
+
+
 def read_stream_links() -> dict[str, list[dict]]:
+    if DATABASE_URL:
+        links_map: dict[str, list[dict]] = {}
+        with psycopg.connect(DATABASE_URL) as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT id, match_id, label, url FROM match_links ORDER BY id ASC;")
+                for row_id, match_id, label, url in cur.fetchall():
+                    links_map.setdefault(str(match_id), []).append(
+                        {"id": row_id, "label": label, "url": url}
+                    )
+        return links_map
+
     if not LINKS_FILE.exists():
         return {}
     try:
@@ -62,11 +93,6 @@ def read_stream_links() -> dict[str, list[dict]]:
             return data if isinstance(data, dict) else {}
     except (OSError, json.JSONDecodeError):
         return {}
-
-
-def write_stream_links(links_map: dict[str, list[dict]]) -> None:
-    with LINKS_FILE.open("w", encoding="utf-8") as f:
-        json.dump(links_map, f, ensure_ascii=False, indent=2)
 
 
 def sanitize_url(raw_url: str) -> str:
@@ -232,6 +258,9 @@ def get_matches_cached(force_refresh: bool = False) -> list[dict]:
     ]
 
 
+init_db()
+
+
 @app.route("/")
 def index():
     return send_from_directory(BASE_DIR, "index.html")
@@ -258,25 +287,46 @@ def add_match_link(match_id: str):
     if not url:
         return jsonify({"error": "Mungon adresa e lidhjes."}), 400
 
-    links_map = read_stream_links()
     key = str(match_id)
+    if DATABASE_URL:
+        with psycopg.connect(DATABASE_URL) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO match_links (match_id, label, url) VALUES (%s, %s, %s);",
+                    (key, label, url),
+                )
+            conn.commit()
+        return jsonify(read_stream_links().get(key, [])), 201
+
+    links_map = read_stream_links()
     current = list(links_map.get(key) or [])
     current.append({"label": label, "url": url})
     links_map[key] = current
-    write_stream_links(links_map)
+    with LINKS_FILE.open("w", encoding="utf-8") as f:
+        json.dump(links_map, f, ensure_ascii=False, indent=2)
     return jsonify(current), 201
 
 
 @app.delete("/api/matches/<match_id>/links/<int:link_index>")
 def delete_match_link(match_id: str, link_index: int):
-    links_map = read_stream_links()
     key = str(match_id)
+    links_map = read_stream_links()
     current = list(links_map.get(key) or [])
     if link_index < 0 or link_index >= len(current):
         return jsonify({"error": "Lidhja nuk u gjet."}), 404
+
+    if DATABASE_URL:
+        row_id = current[link_index]["id"]
+        with psycopg.connect(DATABASE_URL) as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM match_links WHERE id = %s AND match_id = %s;", (row_id, key))
+            conn.commit()
+        return jsonify(read_stream_links().get(key, []))
+
     current.pop(link_index)
     links_map[key] = current
-    write_stream_links(links_map)
+    with LINKS_FILE.open("w", encoding="utf-8") as f:
+        json.dump(links_map, f, ensure_ascii=False, indent=2)
     return jsonify(current)
 
 
